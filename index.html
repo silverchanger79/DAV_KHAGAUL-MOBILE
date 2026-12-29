@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>myDAV Mobile — DAV Public School, Khagaul</title>
+  <style>
+    :root {
+      --bg-top: #0b1e3b;
+      --bg-bottom: #061326;
+      --grid-line: rgba(255, 255, 255, 0.05);
+      --card-bg: rgba(15, 35, 66, 0.86);
+      --card-border: rgba(148, 163, 184, 0.22);
+      --sidebar-bg: #08172e;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --sky: #38bdf8;
+      --blue: #2563eb;
+      --blue-hover: #1d4ed8;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      color: var(--text);
+      background:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+      background-size: 28px 28px, 28px 28px, 100% 100%;
+      background-attachment: fixed;
+    }
+
+    .hidden { display: none !important; }
+    .app-shell { max-width: 480px; margin: 0 auto; min-height: 100vh; position: relative; display: flex; flex-direction: column; }
+
+    .glass-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
+    }
+
+    /* ===== LOGIN ===== */
+    #view-login {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 24px 16px 12px;
+    }
+    .brand-title { font-size: 2.35rem; font-weight: 800; letter-spacing: -0.8px; line-height: 1.05; }
+    .brand-title .my { color: var(--sky); }
+    .login-card { padding: 24px 18px; }
+
+    .tabs {
+      display: flex; gap: 5px; background: rgba(6, 19, 38, 0.65);
+      padding: 5px; border-radius: 12px; margin-bottom: 18px;
+      border: 1px solid var(--card-border);
+    }
+    .tab-btn {
+      flex: 1; background: transparent; color: var(--muted); border: none;
+      padding: 10px 6px; border-radius: 8px; font-weight: 600; font-size: 0.82rem; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--blue); color: #fff; }
+
+    /* ===== TOPBAR & SIDEBAR DRAWER ===== */
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(7, 20, 40, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--card-border);
+      padding: 10px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 10px; }
+    .icon-btn {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: rgba(255,255,255,0.07); border: 1px solid var(--card-border);
+      color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .topbar-brand { font-weight: 800; font-size: 1.15rem; }
+    .topbar-brand .my { color: var(--sky); }
+
+    .drawer-backdrop {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(2, 6, 15, 0.65);
+      backdrop-filter: blur(3px);
+    }
+    .sidebar {
+      position: fixed; top: 0; left: 0; bottom: 0; z-index: 70;
+      width: min(300px, 84vw);
+      background: var(--sidebar-bg);
+      border-right: 1px solid var(--card-border);
+      padding: 18px 14px;
+      display: flex; flex-direction: column; gap: 14px;
+      transform: translateX(-100%);
+      transition: transform 0.22s ease;
+      overflow-y: auto;
+    }
+    .sidebar.open { transform: translateX(0); }
+
+    .dp-ring {
+      width: 40px; height: 40px; border-radius: 50%;
+      border: 2px solid var(--sky); background: rgba(6, 19, 38, 0.95);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; color: var(--sky); overflow: hidden; flex-shrink: 0;
+    }
+    .dp-ring.lg { width: 84px; height: 84px; font-size: 2rem; border-width: 3px; }
+    .dp-ring img { width: 100%; height: 100%; object-fit: cover; }
+
+    .side-link {
+      width: 100%; text-align: left; background: transparent; color: #cbd5e1;
+      border: 1px solid transparent; border-radius: 11px; padding: 11px 12px;
+      font-size: 0.9rem; font-weight: 600; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .side-link.active, .side-link:hover {
+      background: rgba(56, 189, 248, 0.14); color: var(--sky); border-color: rgba(56, 189, 248, 0.3);
+    }
+
+    /* ===== MAIN & BOTTOM NAV ===== */
+    .main-pad { flex: 1; padding: 14px 14px 20px; }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 480px; z-index: 40;
+      background: rgba(7, 20, 40, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--card-border);
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    }
+    .nav-btn {
+      background: transparent; color: var(--muted); border: none;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 0.74rem; font-weight: 600; padding: 6px; border-radius: 10px; cursor: pointer;
+    }
+    .nav-btn.active { color: var(--sky); background: rgba(56, 189, 248, 0.12); }
+
+    .managed-footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.75rem;
+      letter-spacing: 0.4px;
+      padding: 14px 16px 20px;
+    }
+    .managed-footer.has-nav { padding-bottom: 84px; }
+
+    /* ===== CONTROLS ===== */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border: none; border-radius: 12px; padding: 12px 16px;
+      font-size: 0.92rem; font-weight: 600; cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-block { width: 100%; }
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-primary:hover { background: var(--blue-hover); }
+    .btn-white { background: #fff; color: #0f172a; }
+    .btn-ghost { background: rgba(255,255,255,0.08); color: #e2e8f0; border: 1px solid var(--card-border); }
+    .btn-danger { background: rgba(248,113,113,0.16); color: #fecaca; border: 1px solid rgba(248,113,113,0.35); }
+    .btn-sm { padding: 7px 12px; font-size: 0.78rem; border-radius: 9px; }
+
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 0.78rem; color: #cbd5e1; margin-bottom: 5px; font-weight: 600; }
+    .input, select, textarea {
+      width: 100%; background: rgba(6, 19, 38, 0.78);
+      border: 1px solid var(--card-border); border-radius: 10px;
+      padding: 11px 12px; color: #fff; font-size: 0.94rem; outline: none;
+    }
+    .input:focus, select:focus, textarea:focus { border-color: var(--sky); }
+    .input[readonly] { opacity: 0.75; }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+
+    .section-card { padding: 16px; margin-bottom: 14px; }
+    .section-title {
+      font-size: 1rem; font-weight: 700; margin-bottom: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+
+    .scroll-tabs {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px;
+      scrollbar-width: none;
+    }
+    .scroll-tabs::-webkit-scrollbar { display: none; }
+    .sub-tab {
+      background: rgba(6, 19, 38, 0.65); color: var(--muted);
+      border: 1px solid var(--card-border); padding: 7px 12px; border-radius: 999px;
+      font-size: 0.78rem; font-weight: 600; white-space: nowrap; cursor: pointer; flex-shrink: 0;
+    }
+    .sub-tab.active { background: rgba(56,189,248,0.18); color: var(--sky); border-color: var(--sky); }
+
+    /* ===== TABLES ===== */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--card-border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid rgba(148,163,184,0.12); white-space: nowrap; }
+    th { background: rgba(6,19,38,0.85); color: var(--sky); }
+    tr:last-child td { border-bottom: none; }
+    .empty { text-align: center; color: var(--muted); padding: 20px 10px; font-size: 0.85rem; }
+
+    /* ===== ID CARD & AI TEST ===== */
+    .id-card { display: flex; align-items: center; gap: 14px; }
+    .topic-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .topic-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: rgba(6,19,38,0.72); border: 1px solid var(--card-border);
+      padding: 6px 10px; border-radius: 999px; font-size: 0.76rem; cursor: pointer;
+    }
+    .topic-chip input { accent-color: var(--sky); }
+    .progress-bar { height: 7px; background: rgba(255,255,255,0.1); border-radius: 999px; overflow: hidden; margin-bottom: 12px; }
+    .progress-fill { height: 100%; background: var(--sky); transition: width 0.2s ease; }
+    .q-palette { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 12px; }
+    .q-dot {
+      width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--card-border);
+      background: rgba(6,19,38,0.75); color: var(--muted); font-size: 0.74rem; font-weight: 700; cursor: pointer;
+    }
+    .q-dot.current { border-color: var(--sky); color: #fff; }
+    .q-dot.answered { background: rgba(37,99,235,0.5); color: #fff; }
+    .opt-btn {
+      width: 100%; text-align: left; padding: 12px; margin-bottom: 8px;
+      border-radius: 10px; border: 1px solid var(--card-border);
+      background: rgba(6,19,38,0.68); color: #f8fafc; font-size: 0.9rem; cursor: pointer;
+    }
+    .opt-btn.selected { border-color: var(--sky); background: rgba(56,189,248,0.18); }
+    .review-item { padding: 12px; border-radius: 10px; border: 1px solid var(--card-border); margin-bottom: 10px; background: rgba(6,19,38,0.5); }
+    .review-item.ok { border-color: rgba(52,211,153,0.45); }
+    .review-item.bad { border-color: rgba(248,113,113,0.45); }
+
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
+    .badge-sky { background: rgba(56,189,248,0.18); color: var(--sky); }
+    .badge-green { background: rgba(52,211,153,0.18); color: var(--green); }
+    .badge-amber { background: rgba(251,191,36,0.18); color: var(--amber); }
+
+    #toast {
+      position: fixed; bottom: 82px; left: 50%; transform: translateX(-50%);
+      z-index: 999; background: #0f172a; color: #fff;
+      border: 1px solid var(--card-border); padding: 10px 16px;
+      border-radius: 10px; font-size: 0.84rem; font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45); max-width: 90vw; text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- ===== 1. LOGIN SCREEN ===== -->
+    <section id="view-login">
+      <div class="glass-card login-card">
+        <div style="text-align:center;margin-bottom:18px;">
+          <div class="brand-title"><span class="my">my</span>DAV</div>
+          <div style="color:var(--muted);font-size:0.84rem;margin-top:4px;">Mobile Portal &middot; DAV Public School, Khagaul</div>
+        </div>
+
+        <div class="tabs">
+          <button class="tab-btn active" data-role="student" onclick="setLoginRole('student')">Student</button>
+          <button class="tab-btn" data-role="teacher" onclick="setLoginRole('teacher')">Teacher</button>
+          <button class="tab-btn" data-role="admin" onclick="setLoginRole('admin')">Admin</button>
+        </div>
+
+        <form id="login-form" onsubmit="handleLogin(event)">
+          <div class="field">
+            <label id="login-id-label">Student ID</label>
+            <input id="login-id" class="input" type="text" placeholder="Enter your ID" required />
+          </div>
+          <div class="field">
+            <label>Password</label>
+            <input id="login-password" class="input" type="password" placeholder="Enter password" required />
+          </div>
+          <button id="login-submit" type="submit" class="btn btn-primary btn-block">Sign In</button>
+        </form>
+      </div>
+      <footer class="managed-footer">Managed by SILVERCHANGER</footer>
+    </section>
+
+    <!-- ===== 2. APP SHELL + SIDEBAR ===== -->
+    <section id="view-app" class="hidden" style="flex:1;display:flex;flex-direction:column;">
+      <div id="drawer-backdrop" class="drawer-backdrop hidden" onclick="toggleDrawer(false)"></div>
+
+      <aside id="sidebar" class="sidebar">
+        <div class="glass-card" style="padding:12px;">
+          <div class="id-card">
+            <div id="side-dp" class="dp-ring">U</div>
+            <div style="min-width:0;">
+              <div id="side-name" style="font-weight:700;font-size:0.96rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">User</div>
+              <div id="side-id" style="color:var(--muted);font-size:0.78rem;">ID</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <button class="side-link active" data-tab="dashboard" onclick="switchTab('dashboard');toggleDrawer(false)">Dashboard <span>&rsaquo;</span></button>
+          <button class="side-link" data-tab="test" onclick="switchTab('test');toggleDrawer(false)">AI Test Lab <span>&rsaquo;</span></button>
+          <button class="side-link" data-tab="idcard" onclick="switchTab('idcard');toggleDrawer(false)">ID &amp; DP <span>&rsaquo;</span></button>
+        </div>
+
+        <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px;">
+          <button class="btn btn-danger btn-block" onclick="logout()">Logout</button>
+        </div>
+      </aside>
+
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn" onclick="toggleDrawer(true)" aria-label="Menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="topbar-brand"><span class="my">my</span>DAV</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span id="role-badge" class="badge badge-sky">Student</span>
+          <button id="top-dp" class="dp-ring" style="width:34px;height:34px;font-size:0.85rem;cursor:pointer;" onclick="switchTab('idcard')" title="ID & DP">U</button>
+        </div>
+      </header>
+
+      <main class="main-pad">
+        <!-- TAB: DASHBOARD -->
+        <div id="tab-dashboard">
+          <!-- Master Admin Panel -->
+          <div id="panel-admin" class="hidden">
+            <div class="glass-card section-card">
+              <div class="section-title">Create Teacher</div>
+              <form onsubmit="adminCreateTeacher(event)">
+                <div class="row-2">
+                  <div class="field"><label>Teacher ID</label><input id="t-id" class="input" placeholder="TCH-101" required /></div>
+                  <div class="field"><label>Name</label><input id="t-name" class="input" placeholder="Full Name" required /></div>
+                </div>
+                <div class="row-2">
+                  <div class="field"><label>Password</label><input id="t-pass" class="input" placeholder="Password" required /></div>
+                  <div class="field"><label>Classes</label><input id="t-classes" class="input" placeholder="6A, 7B" /></div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Create Teacher</button>
+              </form>
+            </div>
+            <div class="glass-card section-card">
+              <div class="section-title">
+                <span>Teachers Directory</span>
+                <button class="btn btn-ghost btn-sm" onclick="loadTeachers()">Refresh</button>
+              </div>
+              <div id="teachers-table" class="table-wrap"><div class="empty">Tap Refresh to load teachers.</div></div>
+            </div>
+          </div>
+
+          <!-- Teacher Panel -->
+          <div id="panel-teacher" class="hidden">
+            <div class="glass-card section-card">
+              <div class="section-title">Teacher Actions</div>
+              <div class="scroll-tabs" id="teacher-action-tabs">
+                <button class="sub-tab active" onclick="showTeacherAction('add-student', this)">Add Student</button>
+                <button class="sub-tab" onclick="showTeacherAction('my-students', this)">My Students</button>
+                <button class="sub-tab" onclick="showTeacherAction('attendance', this)">Attendance</button>
+                <button class="sub-tab" onclick="showTeacherAction('marks', this)">Marks</button>
+                <button class="sub-tab" onclick="showTeacherAction('homework', this)">Homework</button>
+                <button class="sub-tab" onclick="showTeacherAction('ptm', this)">PTM</button>
+                <button class="sub-tab" onclick="showTeacherAction('pdf', this)">Add PDF</button>
+              </div>
+
+              <form id="ta-add-student" onsubmit="teacherAddStudent(event)">
+                <div class="field"><label>Student Name</label><input id="st-name" class="input" required /></div>
+                <div class="row-2">
+                  <div class="field"><label>Roll No.</label><input id="st-roll" class="input" required /></div>
+                  <div class="field"><label>Class</label><input id="st-class" class="input" placeholder="7" required /></div>
+                </div>
+                <div class="row-2">
+                  <div class="field"><label>Section</label><input id="st-sec" class="input" placeholder="D" required /></div>
+                  <div class="field"><label>Password</label><input id="st-pass" class="input" required /></div>
+                </div>
+                <div class="field"><label>Custom ID (optional)</label><input id="st-id" class="input" placeholder="Auto-generated if blank" /></div>
+                <button type="submit" class="btn btn-primary btn-block">Add Student</button>
+              </form>
+
+              <div id="ta-my-students" class="hidden">
+                <button class="btn btn-ghost btn-sm" style="margin-bottom:10px;" onclick="loadMyStudents()">Refresh My Students</button>
+                <div id="my-students-table" class="table-wrap"><div class="empty">No students loaded yet.</div></div>
+              </div>
+
+              <form id="ta-attendance" class="hidden" onsubmit="teacherSubmit('markAttendance', { date: val('att-date'), class: val('att-class'), section: val('att-sec'), student_id: val('att-stu'), status: val('att-status') }, 'Attendance saved!', event)">
+                <div class="row-2">
+                  <div class="field"><label>Date</label><input id="att-date" class="input" type="date" required /></div>
+                  <div class="field"><label>Status</label><select id="att-status"><option>Present</option><option>Absent</option><option>Late</option></select></div>
+                </div>
+                <div class="row-2">
+                  <div class="field"><label>Class</label><input id="att-class" class="input" required /></div>
+                  <div class="field"><label>Section</label><input id="att-sec" class="input" required /></div>
+                </div>
+                <div class="field"><label>Student ID</label><input id="att-stu" class="input" required /></div>
+                <button type="submit" class="btn btn-primary btn-block">Save Attendance</button>
+              </form>
+
+              <form id="ta-marks" class="hidden" onsubmit="teacherSubmit('addMarks', { student_id: val('mk-stu'), subject: val('mk-sub'), exam: val('mk-exam'), obtained: val('mk-obt'), max_marks: val('mk-max') }, 'Marks uploaded!', event)">
+                <div class="field"><label>Student ID</label><input id="mk-stu" class="input" required /></div>
+                <div class="row-2">
+                  <div class="field"><label>Subject</label><input id="mk-sub" class="input" required /></div>
+                  <div class="field"><label>Exam</label><input id="mk-exam" class="input" placeholder="Unit Test 1" required /></div>
+                </div>
+                <div class="row-2">
+                  <div class="field"><label>Obtained</label><input id="mk-obt" class="input" type="number" required /></div>
+                  <div class="field"><label>Max Marks</label><input id="mk-max" class="input" type="number" required /></div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Post Marks</button>
+              </form>
+
+              <form id="ta-homework" class="hidden" onsubmit="teacherSubmit('addHomework', { class: val('hw-class'), section: val('hw-sec'), subject: val('hw-sub'), title: val('hw-title'), description: val('hw-desc'), due_date: val('hw-due') }, 'Homework posted!', event)">
+                <div class="row-2">
+                  <div class="field"><label>Class</label><input id="hw-class" class="input" required /></div>
+                  <div class="field"><label>Section</label><input id="hw-sec" class="input" required /></div>
+                </div>
+                <div class="row-2">
+                  <div class="field"><label>Subject</label><input id="hw-sub" class="input" required /></div>
+                  <div class="field"><label>Due Date</label><input id="hw-due" class="input" type="date" required /></div>
+                </div>
+                <div class="field"><label>Title</label><input id="hw-title" class="input" required /></div>
+                <div class="field"><label>Description</label><textarea id="hw-desc" rows="2" required></textarea></div>
+                <button type="submit" class="btn btn-primary btn-block">Post Homework</button>
+              </form>
+
+              <form id="ta-ptm" class="hidden" onsubmit="teacherSubmit('addPTM', { class: val('ptm-class'), section: val('ptm-sec'), date: val('ptm-date'), time: val('ptm-time'), room: val('ptm-room'), notes: val('ptm-notes') }, 'PTM scheduled!', event)">
+                <div class="row-2">
+                  <div class="field"><label>Class</label><input id="ptm-class" class="input" required /></div>
+                  <div class="field"><label>Section</label><input id="ptm-sec" class="input" required /></div>
+                </div>
+                <div class="row-2">
+                  <div class="field"><label>Date</label><input id="ptm-date" class="input" type="date" required /></div>
+                  <div class="field"><label>Time</label><input id="ptm-time" class="input" placeholder="10:00 AM" required /></div>
+                </div>
+                <div class="field"><label>Room / Link</label><input id="ptm-room" class="input" required /></div>
+                <div class="field"><label>Notes</label><input id="ptm-notes" class="input" /></div>
+                <button type="submit" class="btn btn-primary btn-block">Schedule PTM</button>
+              </form>
+
+              <form id="ta-pdf" class="hidden" onsubmit="teacherSubmit('addPDF', { class: val('pdf-class'), subject: val('pdf-sub'), title: val('pdf-title'), url: val('pdf-url') }, 'PDF added!', event)">
+                <div class="row-2">
+                  <div class="field"><label>Class</label><input id="pdf-class" class="input" required /></div>
+                  <div class="field"><label>Subject</label><input id="pdf-sub" class="input" required /></div>
+                </div>
+                <div class="field"><label>Title</label><input id="pdf-title" class="input" required /></div>
+                <div class="field"><label>PDF / Drive URL</label><input id="pdf-url" class="input" type="url" required /></div>
+                <button type="submit" class="btn btn-primary btn-block">Add PDF</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Records Viewer -->
+          <div class="glass-card section-card">
+            <div class="section-title">
+              <span>Records</span>
+              <div style="display:flex;gap:6px;">
+                <button class="btn btn-ghost btn-sm" onclick="exportCSV()">CSV</button>
+                <button class="btn btn-ghost btn-sm" onclick="loadRecords(currentRecordType)">Refresh</button>
+              </div>
+            </div>
+            <div class="scroll-tabs" id="record-tabs">
+              <button class="sub-tab active" onclick="loadRecords('attendance', this)">Attendance</button>
+              <button class="sub-tab" onclick="loadRecords('marks', this)">Marks</button>
+              <button class="sub-tab" onclick="loadRecords('homework', this)">Homework</button>
+              <button class="sub-tab" onclick="loadRecords('timetable', this)">Timetable</button>
+              <button class="sub-tab" onclick="loadRecords('ptm', this)">PTM</button>
+              <button class="sub-tab" onclick="loadRecords('pdfs', this)">PDFs</button>
+            </div>
+            <div class="field"><input id="record-search" class="input" placeholder="Search records..." oninput="renderRecordsTable()" /></div>
+            <div id="records-table" class="table-wrap"><div class="empty">Loading...</div></div>
+          </div>
+        </div>
+
+        <!-- TAB: AI TEST LAB -->
+        <div id="tab-test" class="hidden">
+          <div id="challenge-banner" class="glass-card section-card hidden" style="border-color:var(--amber);">
+            <span class="badge badge-amber">Friend Challenge</span>
+            <span style="margin-left:6px;font-size:0.84rem;">Shared quiz loaded!</span>
+          </div>
+
+          <div id="test-setup" class="glass-card section-card">
+            <div class="section-title">AI Test Lab</div>
+            <div class="row-2">
+              <div class="field"><label>Class</label><select id="quiz-class" onchange="updateSubjects()"></select></div>
+              <div class="field"><label>Subject</label><select id="quiz-subject" onchange="updateTopics()"></select></div>
+            </div>
+            <div class="field"><label>Timer (min)</label><input id="quiz-timer" class="input" type="number" value="10" min="1" max="120" /></div>
+
+            <div class="field">
+              <label style="display:flex;justify-content:space-between;align-items:center;">
+                <span>Topics</span>
+                <span>
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="toggleAllTopics(true)">All</button>
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="toggleAllTopics(false)">Clear</button>
+                </span>
+              </label>
+              <div id="topic-list" class="topic-grid"></div>
+              <input id="quiz-custom-topic" class="input" placeholder="Custom topic (optional)" />
+            </div>
+
+            <div class="row-4">
+              <div class="field"><label>Qs</label><select id="quiz-count"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></div>
+              <div class="field"><label>Easy</label><input id="diff-easy" class="input" type="number" value="3" min="0" /></div>
+              <div class="field"><label>Med</label><input id="diff-med" class="input" type="number" value="5" min="0" /></div>
+              <div class="field"><label>Hard</label><input id="diff-hard" class="input" type="number" value="2" min="0" /></div>
+            </div>
+
+            <button id="btn-gen-test" class="btn btn-primary btn-block" onclick="generateAITest()">Generate Timed Test</button>
+          </div>
+
+          <div id="test-runner" class="glass-card section-card hidden">
+            <div class="section-title">
+              <span id="quiz-meta">Quiz</span>
+              <span id="quiz-clock" class="badge badge-amber">10:00</span>
+            </div>
+            <div class="progress-bar"><div id="quiz-progress" class="progress-fill" style="width:0%"></div></div>
+            <div id="quiz-palette" class="q-palette"></div>
+            <div id="quiz-question" style="font-size:0.98rem;font-weight:600;margin-bottom:12px;line-height:1.45;"></div>
+            <div id="quiz-options"></div>
+            <div style="display:flex;gap:8px;margin-top:12px;">
+              <button class="btn btn-ghost" style="flex:1;" onclick="moveQ(-1)">&larr; Prev</button>
+              <button class="btn btn-ghost" style="flex:1;" onclick="moveQ(1)">Next &rarr;</button>
+            </div>
+            <button class="btn btn-primary btn-block" style="margin-top:8px;" onclick="submitQuiz()">Submit Test</button>
+          </div>
+
+          <div id="test-results" class="glass-card section-card hidden">
+            <div class="section-title">
+              <span>Results</span>
+              <button class="btn btn-ghost btn-sm" onclick="resetTestLab()">New Test</button>
+            </div>
+            <div id="results-summary" style="margin-bottom:12px;"></div>
+            <div class="row-2" style="margin-bottom:14px;">
+              <button class="btn btn-primary btn-sm" onclick="copyChallengeLink()">Copy Link</button>
+              <button class="btn btn-white btn-sm" onclick="shareWhatsApp()">WhatsApp</button>
+            </div>
+            <div id="results-review"></div>
+          </div>
+        </div>
+
+        <!-- TAB: ID & DP -->
+        <div id="tab-idcard" class="hidden">
+          <div class="glass-card section-card">
+            <div class="section-title">User ID &amp; DP</div>
+            <div class="id-card" style="margin-bottom:14px;">
+              <div id="card-dp" class="dp-ring lg">U</div>
+              <div>
+                <div id="card-name" style="font-size:1.15rem;font-weight:700;">User</div>
+                <div style="color:var(--muted);font-size:0.84rem;margin-top:2px;">ID: <strong id="card-id" style="color:#fff;">-</strong></div>
+                <div style="margin-top:6px;"><span id="card-role" class="badge badge-sky">ROLE</span></div>
+              </div>
+            </div>
+            <label class="btn btn-primary btn-block" style="cursor:pointer;">
+              Update DP
+              <input id="dp-file" type="file" accept="image/*" hidden onchange="uploadDP(event)" />
+            </label>
+          </div>
+        </div>
+
+        <footer class="managed-footer has-nav">Managed by SILVERCHANGER</footer>
+      </main>
+
+      <nav class="bottom-nav">
+        <button class="nav-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">Dashboard</button>
+        <button class="nav-btn" data-tab="test" onclick="switchTab('test')">AI Test</button>
+        <button class="nav-btn" data-tab="idcard" onclick="switchTab('idcard')">ID &amp; DP</button>
+      </nav>
+    </section>
+  </div>
+
+  <div id="toast" class="hidden"></div>
+
+  <script>
+    const EXEC_URL = 'https://script.google.com/macros/s/AKfycbx-uo--SKi13SiTd89OjG7NbfJSVpY1bOmxfZmmjq5KhOWX73qYiGk3v_Ivm8_wuzTwGA/exec';
+    const IMGBB_KEY = '09a4cdecebda8d3ea9c3808e32725852';
+    const ADMIN_ID = '#26VIID';
+
+    let loginRole = 'student';
+    let session = JSON.parse(localStorage.getItem('mydav_mobile_session') || 'null');
+    let currentRecordType = 'attendance';
+    let currentRecords = [];
+    let activeQuiz = null, qIndex = 0, userAnswers = [], timerInterval = null, secondsLeft = 0;
+
+    const $ = id => document.getElementById(id);
+    const val = id => ($(id)?.value || '').trim();
+
+    function toast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    function toggleDrawer(open) {
+      $('drawer-backdrop').classList.toggle('hidden', !open);
+      $('sidebar').classList.toggle('open', open);
+    }
+
+    function setLoginRole(role) {
+      loginRole = role;
+      document.querySelectorAll('#view-login .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.role === role));
+      const idInput = $('login-id');
+      if (role === 'admin') {
+        $('login-id-label').textContent = 'Master Admin ID';
+        idInput.value = ADMIN_ID;
+        idInput.readOnly = true;
+      } else {
+        $('login-id-label').textContent = role === 'teacher' ? 'Teacher ID' : 'Student ID';
+        if (idInput.value === ADMIN_ID) idInput.value = '';
+        idInput.readOnly = false;
+      }
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const id = val('login-id');
+      const password = $('login-password').value;
+      const btn = $('login-submit');
+      btn.disabled = true; btn.textContent = 'Signing in...';
+
+      try {
+        let data;
+        if (loginRole === 'admin') {
+          const res = await fetch(EXEC_URL, {
+            method: 'POST',
+            body: JSON.stringify({ action: 'verify_admin', admin_id: id, admin_password: password })
+          });
+          data = await res.json();
+          if (!data.ok) throw new Error(data.error || 'Unauthorized');
+          session = { role: 'admin', id: ADMIN_ID, password, name: 'Master Admin' };
+        } else if (loginRole === 'teacher') {
+          const res = await fetch(`${EXEC_URL}?action=login_teacher&id=${encodeURIComponent(id)}&password=${encodeURIComponent(password)}`);
+          data = await res.json();
+          if (!data.ok) throw new Error(data.error || 'Invalid Teacher ID');
+          session = { role: 'teacher', id: data.user.id, password, name: data.user.name || id };
+        } else {
+          const res = await fetch(`${EXEC_URL}?action=login_student&id=${encodeURIComponent(id)}&password=${encodeURIComponent(password)}`);
+          data = await res.json();
+          if (!data.ok) throw new Error(data.error || 'Invalid Student ID');
+          session = { role: 'student', id: data.user.id, name: data.user.name || id };
+        }
+        localStorage.setItem('mydav_mobile_session', JSON.stringify(session));
+        enterApp();
+      } catch (err) {
+        toast('Login failed: ' + err.message);
+      } finally {
+        btn.disabled = false; btn.textContent = 'Sign In';
+      }
+    }
+
+    function logout() {
+      toggleDrawer(false);
+      session = null;
+      localStorage.removeItem('mydav_mobile_session');
+      $('view-app').classList.add('hidden');
+      $('view-login').classList.remove('hidden');
+    }
+
+    function setAllDP(htmlOrLetter) {
+      ['top-dp', 'side-dp', 'card-dp'].forEach(id => { $(id).innerHTML = htmlOrLetter; });
+    }
+
+    function enterApp() {
+      $('view-login').classList.add('hidden');
+      $('view-app').classList.remove('hidden');
+      const roleLabel = session.role === 'admin' ? 'Admin' : session.role === 'teacher' ? 'Teacher' : 'Student';
+      $('role-badge').textContent = roleLabel;
+      $('panel-admin').classList.toggle('hidden', session.role !== 'admin');
+      $('panel-teacher').classList.toggle('hidden', session.role !== 'teacher');
+
+      const name = session.name || session.id;
+      $('side-name').textContent = name;
+      $('side-id').textContent = session.id;
+      $('card-name').textContent = name;
+      $('card-id').textContent = session.id;
+      $('card-role').textContent = roleLabel.toUpperCase();
+      setAllDP(name[0].toUpperCase());
+
+      loadDP();
+      loadRecords('attendance');
+    }
+
+    function switchTab(tab) {
+      ['dashboard', 'test', 'idcard'].forEach(t => $('tab-' + t).classList.toggle('hidden', t !== tab));
+      document.querySelectorAll('.nav-btn, .side-link').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    }
+
+    async function adminCreateTeacher(e) {
+      e.preventDefault();
+      try {
+        const res = await fetch(EXEC_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'admin_create_teacher',
+            admin_id: ADMIN_ID, admin_password: session.password,
+            teacher_id: val('t-id'), name: val('t-name'), password: val('t-pass'), assigned_classes: val('t-classes')
+          })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Failed');
+        toast('Teacher created!');
+        e.target.reset();
+        loadTeachers();
+      } catch (err) { toast('Error: ' + err.message); }
+    }
+
+    async function loadTeachers() {
+      const res = await fetch(`${EXEC_URL}?action=teachers`);
+      const data = await res.json();
+      $('teachers-table').innerHTML = renderGenericTable(data.data || []);
+    }
+
+    function showTeacherAction(name, btn) {
+      document.querySelectorAll('#teacher-action-tabs .sub-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      ['add-student', 'my-students', 'attendance', 'marks', 'homework', 'ptm', 'pdf'].forEach(k => {
+        $('ta-' + k).classList.toggle('hidden', k !== name);
+      });
+      if (name === 'my-students') loadMyStudents();
+    }
+
+    async function teacherAddStudent(e) {
+      e.preventDefault();
+      try {
+        const res = await fetch(EXEC_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'teacher_add_student',
+            teacher_id: session.id, teacher_password: session.password,
+            name: val('st-name'), roll: val('st-roll'), class: val('st-class'),
+            section: val('st-sec'), student_id: val('st-id'), password: val('st-pass')
+          })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Failed');
+        toast('Added! ID: ' + data.student_id);
+        e.target.reset();
+      } catch (err) { toast('Error: ' + err.message); }
+    }
+
+    async function loadMyStudents() {
+      const res = await fetch(`${EXEC_URL}?action=teacher_students&teacher_id=${encodeURIComponent(session.id)}`);
+      const data = await res.json();
+      $('my-students-table').innerHTML = renderGenericTable(data.data || []);
+    }
+
+    async function teacherSubmit(action, payload, okMsg, e) {
+      e.preventDefault();
+      try {
+        const res = await fetch(EXEC_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action, teacher_id: session.id, ...payload })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Failed');
+        toast(okMsg);
+        e.target.reset();
+      } catch (err) { toast('Error: ' + err.message); }
+    }
+
+    async function loadRecords(type, btn) {
+      currentRecordType = type;
+      if (btn) {
+        document.querySelectorAll('#record-tabs .sub-tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      }
+      $('records-table').innerHTML = '<div class="empty">Loading...</div>';
+      try {
+        let url = `${EXEC_URL}?action=${type}`;
+        if (session && session.role === 'student' && (type === 'attendance' || type === 'marks')) {
+          url += `&student_id=${encodeURIComponent(session.id)}`;
+        }
+        const res = await fetch(url);
+        const data = await res.json();
+        currentRecords = data.data || [];
+        renderRecordsTable();
+      } catch (_) {
+        $('records-table').innerHTML = '<div class="empty">Could not load records.</div>';
+      }
+    }
+
+    function renderRecordsTable() {
+      const q = val('record-search').toLowerCase();
+      const filtered = currentRecords.filter(r => JSON.stringify(r).toLowerCase().includes(q));
+      $('records-table').innerHTML = renderGenericTable(filtered);
+    }
+
+    function renderGenericTable(rows) {
+      if (!rows || !rows.length) return '<div class="empty">No records found.</div>';
+      const cols = Object.keys(rows[0]);
+      const head = '<tr>' + cols.map(c => `<th>${c}</th>`).join('') + '</tr>';
+      const body = rows.map(r => '<tr>' + cols.map(c => {
+        const v = String(r[c] ?? '');
+        return v.startsWith('http') ? `<td><a href="${v}" target="_blank" style="color:var(--sky)">Open</a></td>` : `<td>${v}</td>`;
+      }).join('') + '</tr>').join('');
+      return `<table><thead>${head}</thead><tbody>${body}</tbody></table>`;
+    }
+
+    function exportCSV() {
+      if (!currentRecords.length) return toast('No records to export');
+      const cols = Object.keys(currentRecords[0]);
+      const csv = [cols.join(','), ...currentRecords.map(r => cols.map(c => `"${String(r[c] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+      a.download = `myDAV_mobile_${currentRecordType}.csv`;
+      a.click();
+    }
+
+    async function loadDP() {
+      try {
+        const res = await fetch(`${EXEC_URL}?action=photos&uploader=${encodeURIComponent(session.id)}`);
+        const data = await res.json();
+        const list = (data.data || []).filter(p => p.title === 'profile_photo' && p.url);
+        if (list.length) setAllDP(`<img src="${list[list.length - 1].url}" alt="DP" />`);
+      } catch (_) {}
+    }
+
+    async function uploadDP(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      toast('Updating DP...');
+      try {
+        const form = new FormData();
+        form.append('image', file);
+        const up = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_KEY}`, { method: 'POST', body: form });
+        const imgData = await up.json();
+        if (!imgData.success) throw new Error('Upload failed');
+        const url = imgData.data.url;
+        await fetch(EXEC_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'addPhoto', title: 'profile_photo', url, uploader: session.id })
+        });
+        setAllDP(`<img src="${url}" alt="DP" />`);
+        toast('DP updated!');
+      } catch (err) { toast('Error: ' + err.message); }
+    }
+
+    const TOPIC_BANK = {
+      English: ['Grammar & Tenses', 'Parts of Speech', 'Reading Comprehension', 'Vocabulary', 'Active & Passive Voice'],
+      Hindi: ['Vyakaran (Sandhi/Samas)', 'Muhavare', 'Paryayvachi & Vilom', 'Apathit Gadyansh', 'Kriya & Kaal'],
+      Maths: ['Number System', 'Fractions & Decimals', 'Algebra', 'Linear Equations', 'Geometry', 'Mensuration', 'Data Handling'],
+      Science: ['Force & Motion', 'Light', 'Electricity', 'Acids & Bases', 'Human Body', 'Environment'],
+      SSC: ['History', 'Civics', 'Geography', 'Economics'],
+      Sanskrit: ['Shabd Roop', 'Dhatu Roop', 'Sandhi', 'Pratyay'],
+      Physics: ['Kinematics', 'Laws of Motion', 'Work & Energy', 'Electrostatics', 'Optics'],
+      Chemistry: ['Atomic Structure', 'Bonding', 'Thermodynamics', 'Equilibrium', 'Organic Basics'],
+      Biology: ['Cell Structure', 'Genetics', 'Human Physiology', 'Plant Physiology']
+    };
+
+    function initTestLab() {
+      $('quiz-class').innerHTML = Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">Class ${i + 1}</option>`).join('');
+      $('quiz-class').value = '7';
+      updateSubjects();
+    }
+
+    function updateSubjects() {
+      const c = parseInt($('quiz-class').value, 10);
+      const subs = ['English', 'Hindi', 'Maths', 'Science'];
+      if (c >= 3 && c <= 10) subs.push('SSC');
+      if (c >= 5 && c <= 10) subs.push('Sanskrit');
+      if (c >= 11) subs.push('Physics', 'Chemistry', 'Biology');
+      $('quiz-subject').innerHTML = subs.map(s => `<option value="${s}">${s}</option>`).join('');
+      updateTopics();
+    }
+
+    function updateTopics() {
+      const topics = TOPIC_BANK[$('quiz-subject').value] || ['General Concepts'];
+      $('topic-list').innerHTML = topics.map(t => `<label class="topic-chip"><input type="checkbox" value="${t}" checked /> ${t}</label>`).join('');
+    }
+
+    function toggleAllTopics(state) {
+      document.querySelectorAll('#topic-list input').forEach(i => i.checked = state);
+    }
+
+    async function generateAITest() {
+      const className = val('quiz-class'), subject = val('quiz-subject');
+      const checked = Array.from(document.querySelectorAll('#topic-list input:checked')).map(i => i.value);
+      const custom = val('quiz-custom-topic');
+      if (custom) checked.push(custom);
+      if (!checked.length) return toast('Pick at least one topic');
+
+      const btn = $('btn-gen-test');
+      btn.disabled = true; btn.textContent = 'Generating...';
+      try {
+        const res = await fetch(EXEC_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'generateTest', className, subject, topic: checked.join(', '),
+            count: +val('quiz-count'),
+            difficulty: { easy: +val('diff-easy') || 0, medium: +val('diff-med') || 0, hard: +val('diff-hard') || 0 }
+          })
+        });
+        const data = await res.json();
+        const text = data?.raw?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const questions = JSON.parse(text.replace(/```json|```/g, '').trim());
+        startQuiz({ className, subject, timerMin: +val('quiz-timer') || 10, questions });
+      } catch (err) { toast('AI error: ' + err.message); }
+      finally { btn.disabled = false; btn.textContent = 'Generate Timed Test'; }
+    }
+
+    function startQuiz(quiz) {
+      activeQuiz = quiz; qIndex = 0;
+      userAnswers = new Array(quiz.questions.length).fill(null);
+      secondsLeft = (quiz.timerMin || 10) * 60;
+      $('test-setup').classList.add('hidden');
+      $('test-results').classList.add('hidden');
+      $('test-runner').classList.remove('hidden');
+      $('quiz-meta').textContent = `Class ${quiz.className} ${quiz.subject}`;
+      renderQuestion();
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        secondsLeft--;
+        const m = String(Math.floor(Math.max(0, secondsLeft) / 60)).padStart(2, '0');
+        const s = String(Math.max(0, secondsLeft) % 60).padStart(2, '0');
+        $('quiz-clock').textContent = `${m}:${s}`;
+        if (secondsLeft <= 0) submitQuiz();
+      }, 1000);
+    }
+
+    function renderQuestion() {
+      const q = activeQuiz.questions[qIndex];
+      $('quiz-progress').style.width = `${((qIndex + 1) / activeQuiz.questions.length) * 100}%`;
+      $('quiz-palette').innerHTML = activeQuiz.questions.map((_, i) =>
+        `<button class="q-dot ${i === qIndex ? 'current' : ''} ${userAnswers[i] !== null ? 'answered' : ''}" onclick="qIndex=${i};renderQuestion()">${i + 1}</button>`
+      ).join('');
+      $('quiz-question').textContent = `Q${qIndex + 1}. ${q.question}`;
+      $('quiz-options').innerHTML = q.options.map((opt, i) =>
+        `<button class="opt-btn ${userAnswers[qIndex] === i ? 'selected' : ''}" onclick="userAnswers[${qIndex}]=${i};renderQuestion()">${String.fromCharCode(65 + i)}. ${opt}</button>`
+      ).join('');
+    }
+
+    function moveQ(d) {
+      const next = qIndex + d;
+      if (next >= 0 && next < activeQuiz.questions.length) { qIndex = next; renderQuestion(); }
+    }
+
+    function submitQuiz() {
+      clearInterval(timerInterval);
+      let correct = 0;
+      const html = activeQuiz.questions.map((q, i) => {
+        const picked = userAnswers[i], ok = picked === q.answer;
+        if (ok) correct++;
+        return `<div class="review-item ${ok ? 'ok' : 'bad'}">
+          <div style="font-weight:600;margin-bottom:4px;">Q${i + 1}. ${q.question}</div>
+          <div style="font-size:0.8rem;color:${ok ? 'var(--green)' : '#f87171'};">You: ${picked === null ? 'Skipped' : q.options[picked]} &middot; Ans: ${q.options[q.answer]}</div>
+          ${q.explanation ? `<div style="font-size:0.78rem;color:#cbd5e1;margin-top:4px;">${q.explanation}</div>` : ''}
+        </div>`;
+      }).join('');
+      const acc = Math.round((correct / activeQuiz.questions.length) * 100);
+      $('results-summary').innerHTML = `<span class="badge badge-sky">Score: ${correct}/${activeQuiz.questions.length}</span> <span class="badge badge-green">Accuracy: ${acc}%</span>`;
+      $('results-review').innerHTML = html;
+      $('test-runner').classList.add('hidden');
+      $('test-results').classList.remove('hidden');
+    }
+
+    function resetTestLab() {
+      $('test-results').classList.add('hidden');
+      $('test-setup').classList.remove('hidden');
+    }
+
+    function getChallengeUrl() {
+      return `${location.origin}${location.pathname}#challenge=${btoa(unescape(encodeURIComponent(JSON.stringify(activeQuiz))))}`;
+    }
+
+    function copyChallengeLink() {
+      navigator.clipboard.writeText(getChallengeUrl()).then(() => toast('Link copied!'));
+    }
+
+    function shareWhatsApp() {
+      window.open(`https://wa.me/?text=${encodeURIComponent(`Beat my score on myDAV Class ${activeQuiz.className} ${activeQuiz.subject}! ${getChallengeUrl()}`)}`, '_blank');
+    }
+
+    initTestLab();
+    if (location.hash.startsWith('#challenge=')) {
+      try {
+        const quiz = JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(11)))));
+        $('view-login').classList.add('hidden');
+        $('view-app').classList.remove('hidden');
+        switchTab('test');
+        $('challenge-banner').classList.remove('hidden');
+        startQuiz(quiz);
+      } catch (_) {}
+    } else if (session) {
+      enterApp();
+    }
+  </script>
+</body>
+</html>
